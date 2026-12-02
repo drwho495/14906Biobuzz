@@ -6,8 +6,11 @@ import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
 import com.pedropathing.paths.Path;
+import com.pedropathing.revhub.localizers.OctoQuadLocalizer;
 import com.pedropathing.utils.Angle;
+import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -536,7 +539,7 @@ public class RobotManager {
      * @param pose The pose local to the RED field side.
      * @return A pose that may be mirrored if the robot is driving on the BLUE alliance.
      */
-    public Pose getFixedPose(Pose pose) {
+    public Pose fixPose(Pose pose) {
         if (robotAlliance == Alliance.RED) {
             return pose;
         } else {
@@ -550,7 +553,7 @@ public class RobotManager {
      * @param heading The heading local to the RED field side.
      * @return A pose that may be mirrored if the robot is driving on the BLUE alliance.
      */
-    public Pose getFixedPose(double x, double y, double heading) {
+    public Pose fixPose(double x, double y, double heading) {
         Pose builtPose = new Pose(x, y, heading);
 
         if (robotAlliance == Alliance.RED) {
@@ -565,8 +568,8 @@ public class RobotManager {
      * @param y The y local to the RED field side.
      * @return A pose that may be mirrored if the robot is driving on the BLUE alliance.
      */
-    public Pose getFixedPose(double x, double y) {
-        return getFixedPose(x, y, 0);
+    public Pose fixPose(double x, double y) {
+        return fixPose(x, y, 0);
     }
 
     /**
@@ -574,7 +577,7 @@ public class RobotManager {
      * @param angleUnit The unit of heading.
      * @return A heading that may be mirrored if the robot is driving on the BLUE alliance.
      */
-    public double getFixedHeading(double heading, AngleUnit angleUnit) {
+    public double fixHeading(double heading, AngleUnit angleUnit) {
         double correctedHeading = heading;
 
         if (angleUnit == AngleUnit.DEGREES) {
@@ -592,16 +595,16 @@ public class RobotManager {
      * @param heading The heading (in degrees) local to the RED field side.
      * @return A heading that may be mirrored if the robot is driving on the BLUE alliance.
      */
-    public double getFixedHeading(double heading) {
-        return getFixedHeading(heading, AngleUnit.DEGREES);
+    public double fixHeading(double heading) {
+        return fixHeading(heading, AngleUnit.DEGREES);
     }
 
     /**
      * @param parameter The parameter (X or Y coordinate) local to the RED field side.
      * @return A parameter that may be mirrored if the robot is driving on the BLUE alliance.
      */
-    public double getFixedParameter(double parameter) {
-        return getFixedPose(parameter, 0).x();
+    public double fixParameter(double parameter) {
+        return fixPose(parameter, 0).x();
     }
 
     /**
@@ -816,6 +819,42 @@ public class RobotManager {
             return Parameters.ORIGIN_RED;
         } else {
             return Parameters.ORIGIN_BLUE;
+        }
+    }
+
+    public Velocity getVelocity() {
+        return follower.velocity();
+    }
+
+    public boolean isMoving() {
+        Velocity robotVelocity = getVelocity();
+
+        return robotVelocity.omega > Parameters.DRIVETRAIN_MOVING_ANGULAR_SPEED || robotVelocity.linSpeed() > Parameters.DRIVETRAIN_MOVING_LINEAR_SPEED;
+    }
+
+    public void resetLocalizerConfig() {
+        if (Constants.cachedLocalizer instanceof OctoQuadLocalizer) {
+            OctoQuad octoQuad = ((OctoQuadLocalizer) Constants.cachedLocalizer).octoQuad;
+
+            octoQuad.setSingleEncoderDirection(Constants.localizerConfig.xPodPort.get(), Constants.localizerConfig.xPodDirection.get());
+            octoQuad.setSingleEncoderDirection(Constants.localizerConfig.yPodPort.get(), Constants.localizerConfig.yPodDirection.get());
+
+            double mmPerUnit = Constants.localizerConfig.encoderResolutionUnit.get().toMm(1.0);
+            float ticksPerMM = (float) (Constants.localizerConfig.ticksPerUnit.get() / mmPerUnit);
+
+            octoQuad.setAllLocalizerParameters(
+                    Constants.localizerConfig.xPodPort.get(),
+                    Constants.localizerConfig.yPodPort.get(),
+                    ticksPerMM,
+                    ticksPerMM,
+                    (float) -Constants.localizerConfig.offsetUnits.get().toMm(Constants.localizerConfig.yPodOffset.get()),
+                    (float) -Constants.localizerConfig.offsetUnits.get().toMm(Constants.localizerConfig.xPodOffset.get()),
+                    Constants.localizerConfig.headingScalar.get().floatValue(),
+                    Constants.localizerConfig.localizerVelocityIntervalMS.get()
+            );
+            octoQuad.setI2cRecoveryMode(Constants.localizerConfig.i2cRecoveryMode.get());
+
+            Constants.cachedLocalizer.reset();
         }
     }
 }

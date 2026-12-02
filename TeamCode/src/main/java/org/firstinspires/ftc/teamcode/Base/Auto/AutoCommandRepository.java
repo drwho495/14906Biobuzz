@@ -65,7 +65,7 @@ public class AutoCommandRepository {
             Pose scorePose;
 
             if (quickScore && localHive == LocalHiveLocation.UPPER) {
-                scorePose = robot.getFixedPose(20, 100);
+                scorePose = robot.fixPose(20, 100);
             } else {
                 scorePose = hive.getScorePoint();
             }
@@ -79,13 +79,13 @@ public class AutoCommandRepository {
             if (
                     localHive == LocalHiveLocation.UPPER
                             && !quickScore
-                            && robot.getFixedPose(robotPose).y() <= Parameters.FIELD_CENTER.y()
+                            && robot.fixPose(robotPose).y() <= Parameters.FIELD_CENTER.y()
             ) {
 //                robot.runPathBlocking(
 //                        curve(
 //                                robotPose,
-//                                robot.getFixedPose(35, 91.495),
-//                                robot.getFixedPose(35, 113.545, 0),
+//                                robot.fixPose(35, 91.495),
+//                                robot.fixPose(35, 113.545, 0),
 //                                scorePose.withY(scorePose.y() - robot.fixParameterDirection(10))
 //                        ).linear(robotPose.heading(), scoreHeading)
 //                );
@@ -93,7 +93,7 @@ public class AutoCommandRepository {
                 robot.runPathBlocking(
                         line(
                                 robotPose,
-                                robot.getFixedPose(33, 20)
+                                robot.fixPose(33, 20)
                         )
                                 .linear(robotPose.heading(), scoreHeading)
                                 .with(Constants.foresightConfig.maxPathSpeed.at(.8))
@@ -104,8 +104,8 @@ public class AutoCommandRepository {
                 robot.runPathBlocking(
                         curve(
                                 robotPose,
-                                robot.getFixedPose(35, 95),
-                                robot.getFixedPose(35, 112),
+                                robot.fixPose(35, 95),
+                                robot.fixPose(35, 112),
                                 scorePose.withY(scorePose.y() - robot.fixParameterDirection(20)).withX(scorePose.x() - robot.fixParameterDirection(3))
                         ).constant(scoreHeading)
                 );
@@ -195,10 +195,10 @@ public class AutoCommandRepository {
             robot.runPathBlocking(
                     curve(
                             robotPose,
-                            robotPose.withX(robotPose.x() - robot.fixParameterDirection(15)).withY(robot.getFixedParameter(17)),
-                            robot.getFixedPose(wallX, 21)
+                            robotPose.withX(robotPose.x() + robot.fixParameterDirection(15)).withY(robot.fixParameter(17)),
+                            robot.fixPose(wallX, 21)
                     )
-                            .constant(robot.getFixedHeading(intakeHeading))
+                            .constant(robot.fixHeading(intakeHeading))
             );
 
             for (int i = 0; i < 3; i++) {
@@ -207,9 +207,9 @@ public class AutoCommandRepository {
                 robot.runPathBlocking(
                         line(
                                 robotPose,
-                                robot.getFixedPose(wallX, wallY + .5)
+                                robot.fixPose(wallX, wallY + .5)
                         )
-                                .constant(robot.getFixedHeading(intakeHeading))
+                                .constant(robot.fixHeading(intakeHeading))
                                 .with(Constants.foresightConfig.maxPathSpeed.at(.6)),
                         false
                 );
@@ -218,9 +218,9 @@ public class AutoCommandRepository {
                 robot.runPathBlocking(
                         line(
                                 robotPose,
-                                robot.getFixedPose(wallX, wallY)
+                                robot.fixPose(wallX, wallY)
                         )
-                                .linear(robotPose.heading(), robot.getFixedHeading(270))
+                                .linear(robotPose.heading(), robot.fixHeading(270))
                                 .with(Constants.foresightConfig.maxPathSpeed.at(.6)),
                         false
                 );
@@ -232,9 +232,9 @@ public class AutoCommandRepository {
                 robot.runPathBlocking(
                         line(
                                 robotPose,
-                                robot.getFixedPose(wallX, wallRetractY)
+                                robot.fixPose(wallX, wallRetractY)
                         )
-                                .constant(robot.getFixedHeading(intakeHeading))
+                                .constant(robot.fixHeading(intakeHeading))
                                 .with(Constants.foresightConfig.maxPathSpeed.at(.6))
                 );
             }
@@ -272,7 +272,7 @@ public class AutoCommandRepository {
 //            robot.runPathBlocking(
 //                    curve(
 //                            robotPose,
-//                            robot.getFixedPose(backAwayPose.x() + 15, backAwayPose.y() - 30),
+//                            robot.fixPose(backAwayPose.x() + 15, backAwayPose.y() - 30),
 //                            backAwayPose
 //                    ).linear(robotPose.heading(), headingPose)
 //            );
@@ -282,7 +282,7 @@ public class AutoCommandRepository {
                         curve(
                                 robotPose,
                                 new Pose(robotPose.x(), robotPose.y() - robot.fixParameterDirection(30)),
-                                new Pose(robot.getFixedParameter(10), robotPose.y() - robot.fixParameterDirection(20)),
+                                new Pose(robot.fixParameter(10), robotPose.y() - robot.fixParameterDirection(20)),
                                 backAwayPose
                         ).linear(robotPose.heading(), headingPose)
                 );
@@ -366,18 +366,18 @@ public class AutoCommandRepository {
             double parkHeading;
 
             if (robotPose.heading() > 0 && robotPose.heading() < Math.PI) {
-                parkHeading = robot.getFixedHeading(90);
+                parkHeading = robot.fixHeading(90);
             } else {
-                parkHeading = robot.getFixedHeading(270);
+                parkHeading = robot.fixHeading(270);
                 parkX = 17; // TODO: fix localization issue
             }
 
-            if (robot.getFixedPose(robotPose).y() <= Parameters.FIELD_CENTER.y()) {
+            if (robot.fixPose(robotPose).y() <= Parameters.FIELD_CENTER.y()) {
                 robot.runPathBlocking(
                         curve(
                                 robotPose,
-                                new Pose(robotPose.x() - robot.fixParameterDirection(20), robot.getFixedParameter(30)),
-                                robot.getFixedPose(parkX, 96)
+                                new Pose(robotPose.x() - robot.fixParameterDirection(20), robot.fixParameter(30)),
+                                robot.fixPose(parkX, 96)
                         )
                                 .linear(robotPose.heading(), parkHeading)
                                 .with(Constants.foresightConfig.maxDecelerationScale.at(decelerationScale))
@@ -386,8 +386,8 @@ public class AutoCommandRepository {
                 robot.runPathBlocking(
                         curve(
                                 robotPose,
-                                new Pose(robotPose.x() - robot.fixParameterDirection(15), robot.getFixedParameter(110)),
-                                robot.getFixedPose(parkX, 120)
+                                new Pose(robotPose.x() - robot.fixParameterDirection(15), robot.fixParameter(110)),
+                                robot.fixPose(parkX, 120)
                         )
                                 .linear(robotPose.heading(), parkHeading)
                                 .with(Constants.foresightConfig.maxDecelerationScale.at(decelerationScale))

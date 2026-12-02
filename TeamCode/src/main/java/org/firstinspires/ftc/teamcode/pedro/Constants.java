@@ -18,6 +18,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.Base.Parameters;
 
 //@Configurable
 @Config
@@ -50,12 +51,12 @@ public class Constants {
         c.xPodPort.set(0);
         c.yPodPort.set(1);
         c.ticksPerUnit.set(505.316944406);
-        c.xPodOffset.set(0.2952755905511811);
-        c.yPodOffset.set(-0.07874015748031496);
+        c.xPodOffset.set(Parameters.ODOMETRY_X_OFFSET);
+        c.yPodOffset.set(Parameters.ODOMETRY_Y_OFFSET);
         c.xPodDirection.set(OctoQuad.EncoderDirection.REVERSE);
         c.yPodDirection.set(OctoQuad.EncoderDirection.REVERSE);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
-        c.offsetUnits.set(DistanceUnit.INCH);
+        c.offsetUnits.set(DistanceUnit.MM);
         c.i2cRecoveryMode.set(OctoQuad.I2cRecoveryMode.NONE);
         c.headingScalar.set(0.9952574994604425);
     });
@@ -100,7 +101,7 @@ public class Constants {
     }
 
     public static boolean IsLocalizationReady() {
-        if (Constants.cachedLocalizer != null && Constants.cachedLocalizer instanceof OctoQuadLocalizer) {
+        if (Constants.cachedLocalizer instanceof OctoQuadLocalizer) {
             OctoQuadLocalizer localizer = (OctoQuadLocalizer) Constants.cachedLocalizer;
 
             return localizer.octoQuad.getLocalizerStatus() == OctoQuad.LocalizerStatus.RUNNING;

@@ -55,38 +55,33 @@ public class AutoV1 extends LinearOpMode {
                 controlsLocked = !controlsLocked;
             }
 
-            if (!controlsLocked) {
-                if (gamepad1.dpadUpWasPressed() || gamepad2.dpadUpWasPressed()) {
-                    selectedProgramIndex++;
+            if ((gamepad1.dpadUpWasPressed() || gamepad2.dpadUpWasPressed()) && !controlsLocked) {
+                selectedProgramIndex++;
 
-                    if (selectedProgramIndex == numberOfPrograms) {
-                        selectedProgramIndex = 0;
-                    }
-
-                    selectedProgram = allPrograms.get(selectedProgramIndex);
-                    robot.setPose(getStartPose());
-                } else if (gamepad1.dpadDownWasPressed() || gamepad2.dpadDownWasPressed()) {
-                    selectedProgramIndex--;
-
-                    if (selectedProgramIndex < 0) {
-                        selectedProgramIndex = numberOfPrograms - 1;
-                    }
-
-                    selectedProgram = allPrograms.get(selectedProgramIndex);
-                    robot.setPose(getStartPose());
+                if (selectedProgramIndex == numberOfPrograms) {
+                    selectedProgramIndex = 0;
                 }
 
-//                if (gamepad1.leftBumperWasPressed() || gamepad2.leftBumperWasPressed()) {
-//                    robot.switchAlliance();
-//                    robot.setPose(getStartPose());
-//                }
+                selectedProgram = allPrograms.get(selectedProgramIndex);
+                robot.setPose(getStartPose());
+            } else if ((gamepad1.dpadDownWasPressed() || gamepad2.dpadDownWasPressed()) && !controlsLocked) {
+                    selectedProgramIndex--;
+
+                if (selectedProgramIndex < 0) {
+                    selectedProgramIndex = numberOfPrograms - 1;
+                }
+
+                selectedProgram = allPrograms.get(selectedProgramIndex);
+                robot.setPose(getStartPose());
             }
+
+//            if ((gamepad1.leftBumperWasPressed() || gamepad2.leftBumperWasPressed()) && !controlsLocked) {
+//                robot.switchAlliance();
+//                robot.setPose(getStartPose());
+//            }
 
             if (controlsLocked) {
 //                robot.setStatusLight(LEDColor.GREEN);
-
-                gamepad1.resetEdgeDetection();
-                gamepad2.resetEdgeDetection();
 
                 telemetry.addLine("Controls are locked.");
                 telemetry.addLine("Press 'Right Bumper' on any gamepad to unlock controls.");

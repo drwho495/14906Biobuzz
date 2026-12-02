@@ -11,7 +11,6 @@ public class Parameters {
     public static double SCORE_TRANSFER_VELOCITY = 2800;
     public static double MOTOR_VOLTAGE_TARGET = 12.0;
     public static double STATIC_SHOOTER_VELOCITY = 1400;
-    public static double HEADING_LOCK_STRENGTH = 1.0;
     public static double SHOOTER_READY_TOLERANCE = 100.0;
     public static double GATE_OPEN_POSITION = 15.0;
     public static double GATE_CLOSED_POSITION = 120.0;
@@ -25,9 +24,9 @@ public class Parameters {
     public static double FLOWER_INTAKE_DISTANCE = 17;
     public static double FLOWER_BACK_AWAY_DISTANCE = 10;
 
-    public static double LEFT_BRAKE_SERVO_OFFSET = 148;
-    public static double RIGHT_BRAKE_SERVO_OFFSET = 180;
-    public static double BRAKE_DOWN_POSITION = 60.0;
+    public static double LEFT_BRAKE_SERVO_OFFSET = 195;
+    public static double RIGHT_BRAKE_SERVO_OFFSET = 125;
+    public static double BRAKE_DOWN_POSITION = 110.0;
     public static double BRAKE_UP_POSITION = 0;
 
     public static Vector2D FIELD_CENTER = Vector2D.cartesian(70.75, 70.75);
@@ -37,6 +36,12 @@ public class Parameters {
     public static Pose GOAL_BLUE_AUTO_START = MathUtils.rotateAboutFieldCenter(GOAL_RED_AUTO_START, Math.PI);
     public static Pose FLOWER_RED_AUTO_START = new Pose(36, 133, Math.toRadians(90));
     public static Pose FLOWER_BLUE_AUTO_START = MathUtils.rotateAboutFieldCenter(FLOWER_RED_AUTO_START, Math.PI);
+
+    public static double DRIVETRAIN_MOVING_ANGULAR_SPEED = .3;
+    public static double DRIVETRAIN_MOVING_LINEAR_SPEED = .75;
+
+    public static double ODOMETRY_X_OFFSET = 75.0;
+    public static double ODOMETRY_Y_OFFSET = -50.0;
 
     public static double HIVE_FAR_DISTANCE = 45.0;
     public static double HIVE_FAR_AIM_OFFSET = 10.0;

@@ -8,6 +8,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.Base.Policy.ShooterControlPolicy;
 import org.firstinspires.ftc.teamcode.Base.RobotManager;
 import org.firstinspires.ftc.teamcode.Base.Utilities.MathUtils;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.concurrent.TimeUnit;
 
@@ -36,6 +37,7 @@ public class MainTeleop extends LinearOpMode {
         robot.enableSubsystems();
 
         while (opModeIsActive()) {
+            boolean localizationReady = Constants.IsLocalizationReady();
             Pose robotPose = robot.getPose();
 
             // do not remove!
@@ -51,7 +53,7 @@ public class MainTeleop extends LinearOpMode {
                 continue;
             }
 
-            if (!robot.isBrakeLowered()) {
+            if (!robot.isBrakeLowered() && localizationReady) {
                 robot.setDrivePowers(
                         -gamepad1.left_stick_x,
                         -gamepad1.left_stick_y,
@@ -94,10 +96,23 @@ public class MainTeleop extends LinearOpMode {
             }
 
             if (gamepad1.dpadUpWasPressed()) {
-                robot.toggleShooter();
+                if (robot.isShooterPoweredOn()) {
+                    robot.powerOffShooter();
+                    gamepad2.rumble(250); // in-case the driver powers off the shooter mid-match
+                } else {
+                    robot.powerOnShooter();
+                }
             }
 
-            if (gamepad1.x && !robot.isBrakeLowered() && robot.headingAtTarget()) {
+            if (gamepad2.dpadUpWasPressed()) {
+                robot.powerOnShooter();
+            }
+
+            if (gamepad2.dpadDownWasPressed()) {
+                robot.powerOffShooter();
+            }
+
+            if (gamepad1.x && !robot.isBrakeLowered() && robot.headingAtTarget() && !robot.isMoving()) {
                 robot.lowerBrake();
                 robot.stopDriving();
             } else if (gamepad1.xWasReleased()) {
@@ -122,6 +137,12 @@ public class MainTeleop extends LinearOpMode {
             telemetry.addData("Heading: ", Math.toDegrees(robotPose.heading()));
             telemetry.addLine();
             telemetry.addData("Shooter Control Policy: ", robot.getShooterControlPolicy());
+
+            if (!localizationReady) {
+                telemetry.addLine();
+                telemetry.addLine("!!! LOCALIZATION NOT READY !!!");
+                telemetry.addLine("!!! DO NOT DRIVE THE ROBOT !!!");
+            }
 
             if (printDebugInfo) {
                 telemetry.addLine();
