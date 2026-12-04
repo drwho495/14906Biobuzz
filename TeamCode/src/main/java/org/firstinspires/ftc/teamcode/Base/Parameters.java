@@ -32,16 +32,17 @@ public class Parameters {
     public static Vector2D FIELD_CENTER = Vector2D.cartesian(70.75, 70.75);
     public static Pose ORIGIN_RED = new Pose(7.875, 8, Math.PI/2);
     public static Pose ORIGIN_BLUE = MathUtils.rotateAboutFieldCenter(ORIGIN_RED, Math.PI);
-    public static Pose GOAL_RED_AUTO_START = new Pose(60.4, 10.7, Math.toRadians(270));
+    public static Pose GOAL_RED_AUTO_START = new Pose(54.65, 7.401, Math.toRadians(270));
     public static Pose GOAL_BLUE_AUTO_START = MathUtils.rotateAboutFieldCenter(GOAL_RED_AUTO_START, Math.PI);
     public static Pose FLOWER_RED_AUTO_START = new Pose(36, 133, Math.toRadians(90));
     public static Pose FLOWER_BLUE_AUTO_START = MathUtils.rotateAboutFieldCenter(FLOWER_RED_AUTO_START, Math.PI);
 
-    public static double DRIVETRAIN_MOVING_ANGULAR_SPEED = .3;
-    public static double DRIVETRAIN_MOVING_LINEAR_SPEED = .75;
+    public static double DRIVETRAIN_IS_MOVING_ANGULAR_SPEED = .3;
+    public static double DRIVETRAIN_IS_MOVING_LINEAR_SPEED = .75;
 
     public static double ODOMETRY_X_OFFSET = 75.0;
     public static double ODOMETRY_Y_OFFSET = -50.0;
+    public static double ODOMETRY_HEADING_SCALE = 0.9952574994604425;
 
     public static double HIVE_FAR_DISTANCE = 45.0;
     public static double HIVE_FAR_AIM_OFFSET = 10.0;

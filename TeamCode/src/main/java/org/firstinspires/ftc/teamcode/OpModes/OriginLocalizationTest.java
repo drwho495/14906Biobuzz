@@ -27,6 +27,8 @@ public class OriginLocalizationTest extends LinearOpMode {
             if (gamepad1.bWasPressed()) {
                 Constants.localizerConfig.xPodOffset.set(Parameters.ODOMETRY_X_OFFSET);
                 Constants.localizerConfig.yPodOffset.set(Parameters.ODOMETRY_Y_OFFSET);
+                Constants.localizerConfig.headingScalar.set(Parameters.ODOMETRY_HEADING_SCALE);
+
                 robot.resetLocalizerConfig();
             }
 

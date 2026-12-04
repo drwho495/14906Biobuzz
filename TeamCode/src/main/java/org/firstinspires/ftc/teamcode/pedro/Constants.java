@@ -58,7 +58,7 @@ public class Constants {
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.MM);
         c.i2cRecoveryMode.set(OctoQuad.I2cRecoveryMode.NONE);
-        c.headingScalar.set(0.9952574994604425);
+        c.headingScalar.set(Parameters.ODOMETRY_HEADING_SCALE);
     });
 
     public static ForesightConfig foresightConfig = new ForesightConfig(

@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.Base.Policy.ShooterControlPolicy;
 import org.firstinspires.ftc.teamcode.Base.RobotManager;
+import org.firstinspires.ftc.teamcode.Base.StaticStorage;
 import org.firstinspires.ftc.teamcode.Base.Utilities.MathUtils;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -63,7 +64,7 @@ public class MainTeleop extends LinearOpMode {
 
             if (gamepad1.rightBumperWasPressed()) {
                 robot.startScoringCycle();
-            } else if (gamepad1.rightBumperWasReleased() && robot.isScoringCycleEnabled()) {
+            } else if (gamepad1.rightBumperWasReleased() && robot.isScoringCycleActive()) {
                 robot.stopScoringCycle();
             }
 
@@ -96,7 +97,7 @@ public class MainTeleop extends LinearOpMode {
             }
 
             if (gamepad1.dpadUpWasPressed()) {
-                if (robot.isShooterPoweredOn()) {
+                if (robot.isShooterOn()) {
                     robot.powerOffShooter();
                     gamepad2.rumble(250); // in-case the driver powers off the shooter mid-match
                 } else {
@@ -104,7 +105,7 @@ public class MainTeleop extends LinearOpMode {
                 }
             }
 
-            if (gamepad2.dpadUpWasPressed()) {
+            if (gamepad2.dpadUpWasPressed() || gamepad2.rightBumperWasPressed() || gamepad2.leftBumperWasPressed()) {
                 robot.powerOnShooter();
             }
 
@@ -121,6 +122,10 @@ public class MainTeleop extends LinearOpMode {
 
             if (gamepad1.dpadRightWasPressed()) {
                 printDebugInfo = !printDebugInfo;
+            }
+
+            if (robot.isScoringCycleActive() && !robot.isShooterOn() && !gamepad2.isRumbling()) {
+                gamepad2.rumbleBlips(3);
             }
 
             if (gamepad2.dpadRightWasPressed()) {
@@ -142,6 +147,10 @@ public class MainTeleop extends LinearOpMode {
                 telemetry.addLine();
                 telemetry.addLine("!!! LOCALIZATION NOT READY !!!");
                 telemetry.addLine("!!! DO NOT DRIVE THE ROBOT !!!");
+            }
+
+            if (StaticStorage.autoTime != 0) {
+                telemetry.addData("Autonomous Elapsed Time: ", StaticStorage.autoTime);
             }
 
             if (printDebugInfo) {

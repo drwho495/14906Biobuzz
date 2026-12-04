@@ -49,7 +49,7 @@ public class RobotManager {
     private boolean isTransfering = false;
     private double manualIntakePower = 0;
     private double manualShooterVelocity = 0;
-    private boolean scoreElementsCycleEnabled = false;
+    private boolean scoreElementsCycleActive = false;
     private boolean autoTransferPollenDuringScoreCycle = true;
     private boolean teleopDriveActive = false;
     private boolean headingLockEnabled = false;
@@ -102,7 +102,7 @@ public class RobotManager {
     public void update() {
         Pose robotPose = getPose();
 
-        if (scoreElementsCycleEnabled) {
+        if (scoreElementsCycleActive) {
             if (canShoot() && !stageTransfer && !isTransfering) {
                 stageTransfer = true;
 
@@ -193,6 +193,8 @@ public class RobotManager {
         }
 
         if (follower.following()) {
+            opMode.telemetry.addData("Robot Completion: ", follower.completion());
+            opMode.telemetry.addData("Robot Velocity: ", getVelocity().linSpeed());
             opMode.telemetry.addData("Robot X: ", robotPose.x());
             opMode.telemetry.addData("Robot Y: ", robotPose.y());
             opMode.telemetry.addData("Robot Heading: ", Math.toDegrees(robotPose.heading()));
@@ -322,12 +324,19 @@ public class RobotManager {
         setDrivePowers(x, y, heading, true);
     }
 
+    public void driveIntoWall(int direction, long timeout) {
+        stopDriving();
+        setDrivePowers(.25 * direction, 0, 0, false);
+
+        sleep(timeout);
+    }
+
     public HardwareTable getHardwareTable() {
         return hardwareTable;
     }
 
-    public boolean isScoringCycleEnabled() {
-        return scoreElementsCycleEnabled;
+    public boolean isScoringCycleActive() {
+        return scoreElementsCycleActive;
     }
 
     public void startScoringCycle(boolean waitForShooterVelocity, boolean waitForHeading) {
@@ -336,7 +345,7 @@ public class RobotManager {
 
         scoreWaitForHeading = waitForHeading;
         scoreWaitForShooterVelocity = waitForShooterVelocity;
-        scoreElementsCycleEnabled = true;
+        scoreElementsCycleActive = true;
         isTransfering = false;
         stageTransfer = false;
     }
@@ -346,19 +355,19 @@ public class RobotManager {
     }
 
     public void setIntakePower(double power) {
-        if (!scoreElementsCycleEnabled || !autoTransferPollenDuringScoreCycle) {
+        if (!scoreElementsCycleActive || !autoTransferPollenDuringScoreCycle) {
             manualIntakePower = power;
         }
     }
 
     public void stopScoringCycle() {
         shooter.closeGate();
-        scoreElementsCycleEnabled = false;
+        scoreElementsCycleActive = false;
         isTransferOvercurrent = false;
     }
 
     public void toggleScoringElements() {
-        if (scoreElementsCycleEnabled) {
+        if (scoreElementsCycleActive) {
             stopScoringCycle();
         } else {
             startScoringCycle();
@@ -499,7 +508,7 @@ public class RobotManager {
         shooter.togglePowered();
     }
 
-    public boolean isShooterPoweredOn() {
+    public boolean isShooterOn() {
         return shooter.isPoweredOn();
     }
 
@@ -644,6 +653,11 @@ public class RobotManager {
         runPathBlocking(path, true);
     }
 
+    public void runPath(Path path) {
+        stopDriving();
+        follower.follow(path);
+    }
+
     public void sleep(long time) {
         ElapsedTime timer = new ElapsedTime();
 
@@ -757,6 +771,34 @@ public class RobotManager {
         }
     }
 
+    public void waitForStop(double afterT, long notMovingTime, double movementVelocityLimit, double turnVelocityLimit, long timeout) {
+        ElapsedTime totalTimer = new ElapsedTime();
+        ElapsedTime movementTimer = new ElapsedTime();
+        final boolean[] notMoving = {false}; // java sucks
+
+        totalTimer.reset();
+        movementTimer.reset();
+
+        waitForCondition(() -> {
+            if (totalTimer.time(TimeUnit.MILLISECONDS) >= timeout) {
+                return true;
+            }
+
+            if (follower.completion() >= afterT && !isMoving(movementVelocityLimit, turnVelocityLimit)) {
+                if (!notMoving[0]) {
+                    movementTimer.reset();
+                    notMoving[0] = true;
+                }
+
+                return movementTimer.time(TimeUnit.MILLISECONDS) >= notMovingTime;
+            } else {
+                notMoving[0] = false;
+            }
+
+            return false;
+        });
+    }
+
     public void waitForPosition(long timeout, double error) {
         waitForCondition(() -> (!follower.isBusy()
                 || follower.distanceToEndpoint() <= error));
@@ -807,7 +849,7 @@ public class RobotManager {
     }
 
     public void updateShooterCurve() {
-        shooterVelocityCurve.addPoint(48, 1405); // from wall
+        shooterVelocityCurve.addPoint(50, 1405); // from wall
         shooterVelocityCurve.addPoint(58, 1440);
         shooterVelocityCurve.addPoint(66, 1520);
 
@@ -826,10 +868,14 @@ public class RobotManager {
         return follower.velocity();
     }
 
-    public boolean isMoving() {
+    public boolean isMoving(double movementLimit, double turnLimit) {
         Velocity robotVelocity = getVelocity();
 
-        return robotVelocity.omega > Parameters.DRIVETRAIN_MOVING_ANGULAR_SPEED || robotVelocity.linSpeed() > Parameters.DRIVETRAIN_MOVING_LINEAR_SPEED;
+        return robotVelocity.omega > turnLimit || robotVelocity.linSpeed() > movementLimit;
+    }
+
+    public boolean isMoving() {
+        return isMoving(Parameters.DRIVETRAIN_IS_MOVING_LINEAR_SPEED, Parameters.DRIVETRAIN_IS_MOVING_ANGULAR_SPEED);
     }
 
     public void resetLocalizerConfig() {

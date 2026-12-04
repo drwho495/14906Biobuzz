@@ -18,26 +18,18 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 public class AutoCommandRepository {
     public static class ScoreCommand extends AutoCommand {
         private LocalHiveLocation localHive;
+        private AutoScorePosition scorePosition;
         private long scoreDelay = 0;
-        private boolean quickScore = false;
 
-        public ScoreCommand(LocalHiveLocation localHiveLocation, long scoreDelay, boolean quickScore) {
-            this.localHive = localHiveLocation;
-            this.scoreDelay = scoreDelay;
-            this.quickScore = quickScore;
-        }
-
-        public ScoreCommand(LocalHiveLocation localHiveLocation, long scoreDelay) {
+        public ScoreCommand(AutoScorePosition scorePosition, LocalHiveLocation localHiveLocation, long scoreDelay) {
+            this.scorePosition = scorePosition;
             this.localHive = localHiveLocation;
             this.scoreDelay = scoreDelay;
         }
 
-        public ScoreCommand(LocalHiveLocation localHiveLocation, boolean quickScore) {
-            this.localHive = localHiveLocation;
-            this.quickScore = quickScore;
-        }
 
-        public ScoreCommand(LocalHiveLocation localHiveLocation) {
+        public ScoreCommand(AutoScorePosition scorePosition, LocalHiveLocation localHiveLocation) {
+            this.scorePosition = scorePosition;
             this.localHive = localHiveLocation;
         }
 
@@ -55,7 +47,7 @@ public class AutoCommandRepository {
         public void execute(RobotManager robot, Pose startPose, AutoRunSide runSide, AutoCommand lastCommand, AutoCommand nextCommand) {
             Hive hive = robot.getHive(localHive);
 
-            if (!robot.isShooterPoweredOn()) {
+            if (!robot.isShooterOn()) {
                 robot.powerOnShooter();
             }
 
@@ -64,8 +56,14 @@ public class AutoCommandRepository {
             Pose robotPose = robot.getPose();
             Pose scorePose;
 
-            if (quickScore && localHive == LocalHiveLocation.UPPER) {
-                scorePose = robot.fixPose(20, 100);
+            if (scorePosition == AutoScorePosition.LEFT) {
+                if (localHive == LocalHiveLocation.UPPER) {
+                    scorePose = robot.fixPose(32, 120);
+                } else {
+                    scorePose = robot.fixPose(32, 20);
+                }
+            } else if (scorePosition == AutoScorePosition.FLOWER && localHive == LocalHiveLocation.UPPER) {
+                scorePose = robot.fixPose(47, 121);
             } else {
                 scorePose = hive.getScorePoint();
             }
@@ -78,18 +76,9 @@ public class AutoCommandRepository {
 
             if (
                     localHive == LocalHiveLocation.UPPER
-                            && !quickScore
+                            && scorePosition == AutoScorePosition.WALL
                             && robot.fixPose(robotPose).y() <= Parameters.FIELD_CENTER.y()
             ) {
-//                robot.runPathBlocking(
-//                        curve(
-//                                robotPose,
-//                                robot.fixPose(35, 91.495),
-//                                robot.fixPose(35, 113.545, 0),
-//                                scorePose.withY(scorePose.y() - robot.fixParameterDirection(10))
-//                        ).linear(robotPose.heading(), scoreHeading)
-//                );
-
                 robot.runPathBlocking(
                         line(
                                 robotPose,
@@ -123,9 +112,9 @@ public class AutoCommandRepository {
                 );
             } else if (
                     localHive == LocalHiveLocation.UPPER
-                            && !quickScore
                             && lastCommand != null
                             && lastCommand.getType() == AutoCommandType.FLOWER_INTAKE
+                            && scorePosition == AutoScorePosition.WALL
             ) {
                 robot.runPathBlocking(
                         curve(
@@ -145,6 +134,15 @@ public class AutoCommandRepository {
                                 .constant(scoreHeading)
                                 .with(Constants.foresightConfig.maxPathSpeed.at(0.6))
                 );
+            } else if (localHive == LocalHiveLocation.LOWER && lastCommand != null && lastCommand.getType() == AutoCommandType.WALL_INTAKE) {
+                robot.runPathBlocking(
+                        curve(
+                                robotPose,
+                                robot.fixPose(35, 15),
+                                scorePose
+                        )
+                                .linear(robotPose.heading(), scoreHeading)
+                );
             } else {
                 robot.runPathBlocking(
                         line(
@@ -157,6 +155,7 @@ public class AutoCommandRepository {
 
             robot.waitForPosition(2000, .5);
             robot.enableAimToHive(hive);
+            robot.waitForStop(0, 450, 2, .5, 1000);
 
             if (scoreDelay != 0) {
                 robot.sleep(scoreDelay);
@@ -183,11 +182,8 @@ public class AutoCommandRepository {
 
         @Override
         public void execute(RobotManager robot, Pose startPose, AutoRunSide runSide, AutoCommand lastCommand, AutoCommand nextCommand) {
-            double wallX = 13;
-            double wallY = 12.5;
-            double wallRetractY = 14.5;
-            double intakeHeading = 265;
-            long dwellTime = 250;
+            double wallX = 9;
+            double intakeHeading = robot.fixHeading(180);
 
             robot.setIntakePower(1);
 
@@ -195,48 +191,99 @@ public class AutoCommandRepository {
             robot.runPathBlocking(
                     curve(
                             robotPose,
-                            robotPose.withX(robotPose.x() + robot.fixParameterDirection(15)).withY(robot.fixParameter(17)),
-                            robot.fixPose(wallX, 21)
+                            robotPose.withX(robotPose.x() - robot.fixParameterDirection(15)).withY(robot.fixParameter(17)),
+                            robot.fixPose(30, 10)
                     )
-                            .constant(robot.fixHeading(intakeHeading))
+                            .linear(robotPose.heading(), intakeHeading)
+
             );
 
+            robot.driveIntoWall(1, 500);
+
+            robotPose = robot.getPose();
+//            robot.addPathTimeout(1500);
+            robot.runPathBlocking(
+                    line(
+                            robotPose,
+                            robot.fixPose(wallX, robotPose.y() + .5)
+                    )
+                            .linear(robotPose.heading(), intakeHeading)
+                            .with(Constants.foresightConfig.maxPathSpeed.at(.25))
+            );
+
+            robot.sleep(350);
+        }
+    }
+
+    public static class DeadPartnerIntake extends AutoCommand {
+        @Override
+        public AutoCommandType getType() {
+            return AutoCommandType.DEAD_PARTNER_INTAKE;
+        }
+
+        @Override
+        public String getLabel() {
+            return "Intake from Dead Partner";
+        }
+
+        @Override
+        public void execute(RobotManager robot, Pose startPose, AutoRunSide runSide, AutoCommand lastCommand, AutoCommand nextCommand) {
+            double intakeHeading = robot.fixHeading(90);
+
+            Pose robotPose = robot.getPose();
+
+            robot.addPathTimeout(3000);
+            robot.runPathBlocking(
+                    curve(
+                            robotPose,
+                            robot.fixPose(25, 70),
+                            robot.fixPose(12, 90)
+                    )
+                            .linear(robotPose.heading(), intakeHeading, .3)
+            );
+
+            robot.setIntakePower(1);
+            robot.driveIntoWall(1, 500);
+
+            robotPose = robot.getPose();
+            double wallX = robotPose.x() + .5;
+
+            robot.addPathTimeout(3000);
+            robot.runPathBlocking(
+                    line(
+                            robotPose,
+                            robot.fixPose(wallX, 113)
+                    )
+                            .linear(robotPose.heading(), intakeHeading)
+                            .with(Constants.foresightConfig.maxPathSpeed.at(.5))
+            );
+
+            robotPose = robot.getPose();
+            double intakeY = robotPose.y();
+            double retractY = intakeY - 3;
+
             for (int i = 0; i < 3; i++) {
-                robotPose = robot.getPose();
-                robot.addPathTimeout(1000);
+                robot.addPathTimeout(500);
                 robot.runPathBlocking(
                         line(
                                 robotPose,
-                                robot.fixPose(wallX, wallY + .5)
+                                robot.fixPose(wallX, retractY)
                         )
-                                .constant(robot.fixHeading(intakeHeading))
-                                .with(Constants.foresightConfig.maxPathSpeed.at(.6)),
-                        false
+                                .linear(robotPose.heading(), intakeHeading)
                 );
-
-                robot.addPathTimeout(250);
-                robot.runPathBlocking(
-                        line(
-                                robotPose,
-                                robot.fixPose(wallX, wallY)
-                        )
-                                .linear(robotPose.heading(), robot.fixHeading(270))
-                                .with(Constants.foresightConfig.maxPathSpeed.at(.6)),
-                        false
-                );
-
-                robot.sleep(dwellTime);
 
                 robotPose = robot.getPose();
                 robot.addPathTimeout(1000);
                 robot.runPathBlocking(
                         line(
                                 robotPose,
-                                robot.fixPose(wallX, wallRetractY)
+                                robot.fixPose(wallX, intakeY)
                         )
-                                .constant(robot.fixHeading(intakeHeading))
-                                .with(Constants.foresightConfig.maxPathSpeed.at(.6))
+                                .linear(robotPose.heading(), intakeHeading)
+                                .with(Constants.foresightConfig.maxPathSpeed.at(.5))
                 );
+
+                robotPose = robot.getPose();
             }
         }
     }
@@ -262,7 +309,7 @@ public class AutoCommandRepository {
         public void execute(RobotManager robot, Pose startPose, AutoRunSide runSide, AutoCommand lastCommand, AutoCommand nextCommand) {
             Flower flower = robot.getFlower(localFlower);
 
-            double headingOffset = Math.toRadians(-10);
+            double headingOffset = Math.toRadians(0);
             double headingPose = flower.getIntakeHeading() + headingOffset;
 
             Pose robotPose = robot.getPose();
@@ -360,7 +407,7 @@ public class AutoCommandRepository {
 
             Pose robotPose = robot.getPose();
 
-            double parkX = 13;
+            double parkX = 15;
             double decelerationScale = .0001;
 
             double parkHeading;
@@ -369,7 +416,6 @@ public class AutoCommandRepository {
                 parkHeading = robot.fixHeading(90);
             } else {
                 parkHeading = robot.fixHeading(270);
-                parkX = 17; // TODO: fix localization issue
             }
 
             if (robot.fixPose(robotPose).y() <= Parameters.FIELD_CENTER.y()) {

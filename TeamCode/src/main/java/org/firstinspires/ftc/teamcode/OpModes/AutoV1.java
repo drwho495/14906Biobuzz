@@ -10,12 +10,14 @@ import org.firstinspires.ftc.teamcode.Base.Auto.AutoCommand;
 import org.firstinspires.ftc.teamcode.Base.Auto.AutoCommandRepository;
 import org.firstinspires.ftc.teamcode.Base.Auto.AutoProgram;
 import org.firstinspires.ftc.teamcode.Base.Auto.AutoRunSide;
+import org.firstinspires.ftc.teamcode.Base.Auto.AutoScorePosition;
 import org.firstinspires.ftc.teamcode.Base.Policy.ShooterControlPolicy;
 import org.firstinspires.ftc.teamcode.Base.Field.LocalFlowerLocation;
 import org.firstinspires.ftc.teamcode.Base.Field.LocalHiveLocation;
 import org.firstinspires.ftc.teamcode.Base.Misc.Alliance;
 import org.firstinspires.ftc.teamcode.Base.Parameters;
 import org.firstinspires.ftc.teamcode.Base.RobotManager;
+import org.firstinspires.ftc.teamcode.Base.StaticStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.ArrayList;
@@ -125,7 +127,9 @@ public class AutoV1 extends LinearOpMode {
 
         selectedProgram.execute(getStartPose());
 
-        telemetry.addData("Auto Time: ", autoTimer.time(TimeUnit.MILLISECONDS));
+        StaticStorage.autoTime = autoTimer.time(TimeUnit.MILLISECONDS);
+
+        telemetry.addData("Auto Time: ", StaticStorage.autoTime);
         telemetry.update();
 
         while (opModeIsActive()) {
@@ -157,44 +161,59 @@ public class AutoV1 extends LinearOpMode {
         allPrograms.add(
                 new AutoProgram(robot, "Goal Side: 2 Tip")
                         .setRunSide(AutoRunSide.GOAL)
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
                         .addCommand(new AutoCommandRepository.WallIntakeCommand())
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.UPPER))
                         .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.UPPER))
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.UPPER))
                         .addCommand(new AutoCommandRepository.ParkCommand())
         );
 
         allPrograms.add(
                 new AutoProgram(robot, "Goal Side: 2 Tip Safe")
                         .setRunSide(AutoRunSide.GOAL)
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
                         .addCommand(new AutoCommandRepository.WallIntakeCommand())
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.FLOWER, LocalHiveLocation.UPPER))
                         .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.UPPER))
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.LEFT, LocalHiveLocation.UPPER))
                         .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.WALL))
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.UPPER, true))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.LEFT, LocalHiveLocation.UPPER))
                         .addCommand(new AutoCommandRepository.ParkCommand())
         );
 
         allPrograms.add(
                 new AutoProgram(robot, "Goal Side: 3 Tip Partner")
                         .setRunSide(AutoRunSide.GOAL)
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
                         .addCommand(new AutoCommandRepository.WallIntakeCommand())
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.LOWER, 6000))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER, 6000))
                         .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.WALL))
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.ParkCommand())
+        );
+
+        allPrograms.add(
+                new AutoProgram(robot, "Goal Side: 3 Tip")
+                        .setRunSide(AutoRunSide.GOAL)
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.DeadPartnerIntake())
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.FLOWER, LocalHiveLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.LEFT, LocalHiveLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.WALL))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.LEFT, LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.WallIntakeCommand())
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.LEFT, LocalHiveLocation.LOWER))
                         .addCommand(new AutoCommandRepository.ParkCommand())
         );
 
         allPrograms.add(
                 new AutoProgram(robot, "Goal Side: 1 Tip Safe")
                         .setRunSide(AutoRunSide.GOAL)
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
                         .addCommand(new AutoCommandRepository.WallIntakeCommand())
-                        .addCommand(new AutoCommandRepository.ScoreCommand(LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
                         .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.WALL))
                         .addCommand(new AutoCommandRepository.ParkCommand())
         );

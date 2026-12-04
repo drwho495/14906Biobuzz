@@ -71,6 +71,14 @@ public class Hive {
         return new Pose(regressionX, regressionY);
     }
 
+    public static Hive LOWER_LEFT = new Hive(
+            60,
+            54,
+            65,
+            56.5,
+            -1
+    );
+
     public static Hive UPPER_LEFT = new Hive(
             62,
             83,
@@ -80,22 +88,14 @@ public class Hive {
     );
 
     public static Hive UPPER_RIGHT = new Hive(
-            2*(Parameters.FIELD_CENTER.x()) - UPPER_LEFT.centerX,
-            UPPER_LEFT.centerY,
-            2*(Parameters.FIELD_CENTER.x()) - UPPER_LEFT.regressionX,
-            UPPER_LEFT.regressionY,
+            MathUtils.rotateAboutFieldCenter(LOWER_LEFT.getCenterPose(), Math.PI),
+            MathUtils.rotateAboutFieldCenter(LOWER_LEFT.getRegressionPose(), Math.PI),
             1
     );
 
-    public static Hive LOWER_LEFT = new Hive(
-            MathUtils.rotateAboutFieldCenter(UPPER_RIGHT.getCenterPose(), Math.PI),
-            MathUtils.rotateAboutFieldCenter(UPPER_RIGHT.getRegressionPose(), Math.PI),
-            -1
-    );
-
     public static Hive LOWER_RIGHT = new Hive(
-            MathUtils.rotateAboutFieldCenter(UPPER_LEFT.getCenterPose(), Math.PI),
-            MathUtils.rotateAboutFieldCenter(UPPER_LEFT.getRegressionPose(), Math.PI),
+            MathUtils.rotateAboutFieldCenter(LOWER_LEFT.getCenterPose(), (3 * Math.PI) / 2),
+            MathUtils.rotateAboutFieldCenter(LOWER_LEFT.getRegressionPose(), (3 * Math.PI) / 2),
             -1
     );
 }

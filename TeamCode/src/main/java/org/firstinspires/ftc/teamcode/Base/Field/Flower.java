@@ -27,7 +27,7 @@ public class Flower {
     }
 
     public static final Flower LEFT = new Flower(
-            Vector2D.cartesian(2, 46.5),
+            Vector2D.cartesian(-1.5, 47),
             Vector2D.unit(0)
     );
 
@@ -37,7 +37,7 @@ public class Flower {
     );
 
     public static final Flower UPPER = new Flower(
-            Vector2D.cartesian(49.5, 144),
+            Vector2D.cartesian(48, 144),
             Vector2D.unit((3*Math.PI)/2)
     );
 

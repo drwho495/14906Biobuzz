@@ -39,7 +39,7 @@ public class ShooterTest extends LinearOpMode {
                 robot.toggleShooter();
             }
 
-            if (robot.isShooterPoweredOn()) {
+            if (robot.isShooterOn()) {
                 if (gamepad1.rightBumperWasPressed() && !shooterCycleRunning) {
                     robot.startScoringCycle();
 
@@ -58,7 +58,7 @@ public class ShooterTest extends LinearOpMode {
                         scoringCycleLowShooterVelocity = shooterVelocity;
                     }
 
-                    if (!robot.isScoringCycleEnabled()) {
+                    if (!robot.isScoringCycleActive()) {
                         shooterCycleRunning = false;
                         shooterCycleComplete = true;
                     }
