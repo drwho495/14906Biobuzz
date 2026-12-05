@@ -8,6 +8,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Base.Auto.AutoCommand;
 import org.firstinspires.ftc.teamcode.Base.Auto.AutoCommandRepository;
+import org.firstinspires.ftc.teamcode.Base.Auto.AutoCommandType;
+import org.firstinspires.ftc.teamcode.Base.Auto.AutoParkPosition;
 import org.firstinspires.ftc.teamcode.Base.Auto.AutoProgram;
 import org.firstinspires.ftc.teamcode.Base.Auto.AutoRunSide;
 import org.firstinspires.ftc.teamcode.Base.Auto.AutoScorePosition;
@@ -32,6 +34,7 @@ public class AutoV1 extends LinearOpMode {
     private ElapsedTime autoTimer = new ElapsedTime();
     private int selectedProgramIndex;
     private boolean controlsLocked = false;
+    private AutoParkPosition parkPosition;
 
     @Override
     public void runOpMode() {
@@ -46,7 +49,7 @@ public class AutoV1 extends LinearOpMode {
         int numberOfPrograms = allPrograms.size();
 
         selectedProgramIndex = 0;
-        selectedProgram = allPrograms.get(selectedProgramIndex);
+        updateProgram();
 
         robot.calibrateIMU();
         robot.sleep(500);
@@ -57,6 +60,8 @@ public class AutoV1 extends LinearOpMode {
                 controlsLocked = !controlsLocked;
             }
 
+            // do not wrap in !controlsLocked because these ...WasPressed() methods
+            // need to run to clear edge detection
             if ((gamepad1.dpadUpWasPressed() || gamepad2.dpadUpWasPressed()) && !controlsLocked) {
                 selectedProgramIndex++;
 
@@ -64,17 +69,21 @@ public class AutoV1 extends LinearOpMode {
                     selectedProgramIndex = 0;
                 }
 
-                selectedProgram = allPrograms.get(selectedProgramIndex);
-                robot.setPose(getStartPose());
+                updateProgram();
             } else if ((gamepad1.dpadDownWasPressed() || gamepad2.dpadDownWasPressed()) && !controlsLocked) {
-                    selectedProgramIndex--;
+                selectedProgramIndex--;
 
                 if (selectedProgramIndex < 0) {
                     selectedProgramIndex = numberOfPrograms - 1;
                 }
 
-                selectedProgram = allPrograms.get(selectedProgramIndex);
-                robot.setPose(getStartPose());
+                updateProgram();
+            } else if ((gamepad1.bWasPressed() || gamepad2.bWasPressed()) && !controlsLocked) {
+                if (parkPosition == AutoParkPosition.UPPER) {
+                    parkPosition = AutoParkPosition.LOWER;
+                } else {
+                    parkPosition = AutoParkPosition.UPPER;
+                }
             }
 
 //            if ((gamepad1.leftBumperWasPressed() || gamepad2.leftBumperWasPressed()) && !controlsLocked) {
@@ -102,17 +111,21 @@ public class AutoV1 extends LinearOpMode {
             Pose robotPose = robot.getPose();
 
             telemetry.addLine();
-            telemetry.addData("X: ", robotPose.x());
-            telemetry.addData("Y: ", robotPose.y());
-            telemetry.addData("Heading: ", robotPose.heading());
+            telemetry.addData("Selected Program", selectedProgram.getName());
             telemetry.addLine();
-            telemetry.addData("Selected Program: ", selectedProgram.getName());
+            telemetry.addData("Selected Park Position", parkPosition);
             telemetry.addLine();
             telemetry.addLine("Commands:");
+            telemetry.addLine();
 
             for (final AutoCommand command : selectedProgram.getCommands()) {
                 telemetry.addLine(command.getLabel());
             }
+
+            telemetry.addLine();
+            telemetry.addData("X", robotPose.x());
+            telemetry.addData("Y", robotPose.y());
+            telemetry.addData("Heading", robotPose.heading());
 
             telemetry.update();
 
@@ -122,8 +135,14 @@ public class AutoV1 extends LinearOpMode {
         waitForStart();
 
         autoTimer.reset();
-
         robot.enableSubsystems();
+
+        for (final AutoCommand command : selectedProgram.getCommands()) {
+            if (command != null && command.getType() == AutoCommandType.PARK) {
+                ((AutoCommandRepository.ParkCommand) command).setParkPosition(parkPosition);
+                break;
+            }
+        }
 
         selectedProgram.execute(getStartPose());
 
@@ -134,6 +153,19 @@ public class AutoV1 extends LinearOpMode {
 
         while (opModeIsActive()) {
             robot.update();
+        }
+    }
+
+    private void updateProgram() {
+        selectedProgram = allPrograms.get(selectedProgramIndex);
+
+        robot.setPose(getStartPose());
+
+        for (final AutoCommand command : selectedProgram.getCommands()) {
+            if (command != null && command.getType() == AutoCommandType.PARK) {
+                parkPosition = ((AutoCommandRepository.ParkCommand) command).getParkPosition();
+                break;
+            }
         }
     }
 
@@ -159,17 +191,6 @@ public class AutoV1 extends LinearOpMode {
 
     private void registerPrograms() {
         allPrograms.add(
-                new AutoProgram(robot, "Goal Side: 2 Tip")
-                        .setRunSide(AutoRunSide.GOAL)
-                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
-                        .addCommand(new AutoCommandRepository.WallIntakeCommand())
-                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.UPPER))
-                        .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.UPPER))
-                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.UPPER))
-                        .addCommand(new AutoCommandRepository.ParkCommand())
-        );
-
-        allPrograms.add(
                 new AutoProgram(robot, "Goal Side: 2 Tip Safe")
                         .setRunSide(AutoRunSide.GOAL)
                         .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
@@ -179,7 +200,18 @@ public class AutoV1 extends LinearOpMode {
                         .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.LEFT, LocalHiveLocation.UPPER))
                         .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.WALL))
                         .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.LEFT, LocalHiveLocation.UPPER))
-                        .addCommand(new AutoCommandRepository.ParkCommand())
+                        .addCommand(new AutoCommandRepository.ParkCommand(AutoParkPosition.LOWER))
+        );
+
+        allPrograms.add(
+                new AutoProgram(robot, "Goal Side: 2 Tip")
+                        .setRunSide(AutoRunSide.GOAL)
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
+                        .addCommand(new AutoCommandRepository.WallIntakeCommand())
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.UPPER))
+                        .addCommand(new AutoCommandRepository.ParkCommand(AutoParkPosition.LOWER))
         );
 
         allPrograms.add(
@@ -190,7 +222,7 @@ public class AutoV1 extends LinearOpMode {
                         .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER, 6000))
                         .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.WALL))
                         .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
-                        .addCommand(new AutoCommandRepository.ParkCommand())
+                        .addCommand(new AutoCommandRepository.ParkCommand(AutoParkPosition.LOWER))
         );
 
         allPrograms.add(
@@ -205,7 +237,7 @@ public class AutoV1 extends LinearOpMode {
                         .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.LEFT, LocalHiveLocation.LOWER))
                         .addCommand(new AutoCommandRepository.WallIntakeCommand())
                         .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.LEFT, LocalHiveLocation.LOWER))
-                        .addCommand(new AutoCommandRepository.ParkCommand())
+                        .addCommand(new AutoCommandRepository.ParkCommand(AutoParkPosition.LOWER))
         );
 
         allPrograms.add(
@@ -215,7 +247,7 @@ public class AutoV1 extends LinearOpMode {
                         .addCommand(new AutoCommandRepository.WallIntakeCommand())
                         .addCommand(new AutoCommandRepository.ScoreCommand(AutoScorePosition.WALL, LocalHiveLocation.LOWER))
                         .addCommand(new AutoCommandRepository.FlowerIntakeCommand(LocalFlowerLocation.WALL))
-                        .addCommand(new AutoCommandRepository.ParkCommand())
+                        .addCommand(new AutoCommandRepository.ParkCommand(AutoParkPosition.LOWER))
         );
     }
 }

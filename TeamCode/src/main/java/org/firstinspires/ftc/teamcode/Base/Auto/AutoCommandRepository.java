@@ -309,7 +309,7 @@ public class AutoCommandRepository {
         public void execute(RobotManager robot, Pose startPose, AutoRunSide runSide, AutoCommand lastCommand, AutoCommand nextCommand) {
             Flower flower = robot.getFlower(localFlower);
 
-            double headingOffset = Math.toRadians(0);
+            double headingOffset = Math.toRadians(-10);
             double headingPose = flower.getIntakeHeading() + headingOffset;
 
             Pose robotPose = robot.getPose();
@@ -344,8 +344,9 @@ public class AutoCommandRepository {
             }
 
             if (!robot.isFlowerMechanismDown()) {
+//                robot.stopDriving();
                 robot.lowerFlowerMechanism();
-                robot.sleep(350);
+                robot.sleep(550);
             }
 
             robotPose = robot.getPose();
@@ -357,7 +358,7 @@ public class AutoCommandRepository {
                             intakePose
                     )
                             .constant(headingPose)
-                            .with(Constants.foresightConfig.maxPathSpeed.at(.4))
+                            .with(Constants.foresightConfig.maxPathSpeed.at(.55))
                     , false
             );
 
@@ -391,6 +392,22 @@ public class AutoCommandRepository {
     }
 
     public static class ParkCommand extends AutoCommand {
+        public AutoParkPosition parkPosition = AutoParkPosition.UPPER;
+
+        public ParkCommand(AutoParkPosition position) {
+            this.parkPosition = position;
+        }
+
+        public ParkCommand() {}
+
+        public void setParkPosition(AutoParkPosition position) {
+            parkPosition = position;
+        }
+
+        public AutoParkPosition getParkPosition() {
+            return parkPosition;
+        }
+
         @Override
         public AutoCommandType getType() {
             return AutoCommandType.PARK;
@@ -418,17 +435,29 @@ public class AutoCommandRepository {
                 parkHeading = robot.fixHeading(270);
             }
 
-            if (robot.fixPose(robotPose).y() <= Parameters.FIELD_CENTER.y()) {
-                robot.runPathBlocking(
-                        curve(
-                                robotPose,
-                                new Pose(robotPose.x() - robot.fixParameterDirection(20), robot.fixParameter(30)),
-                                robot.fixPose(parkX, 96)
-                        )
-                                .linear(robotPose.heading(), parkHeading)
-                                .with(Constants.foresightConfig.maxDecelerationScale.at(decelerationScale))
-                );
-            } else {
+            if (parkPosition == AutoParkPosition.LOWER) {
+                if (robot.fixParameter(robotPose.y()) > Parameters.FIELD_CENTER.y()) {
+                    robot.runPathBlocking(
+                            curve(
+                                    robotPose,
+                                    robot.fixPose(40, 90),
+                                    robot.fixPose(parkX, 93)
+                            )
+                                    .linear(robotPose.heading(), parkHeading)
+                                    .with(Constants.foresightConfig.maxDecelerationScale.at(decelerationScale))
+                    );
+                } else {
+                    robot.runPathBlocking(
+                            curve(
+                                    robotPose,
+                                    new Pose(robotPose.x() - robot.fixParameterDirection(20), robot.fixParameter(30)),
+                                    robot.fixPose(parkX, 96)
+                            )
+                                    .linear(robotPose.heading(), parkHeading)
+                                    .with(Constants.foresightConfig.maxDecelerationScale.at(decelerationScale))
+                    );
+                }
+            } else if (parkPosition == AutoParkPosition.UPPER) {
                 robot.runPathBlocking(
                         curve(
                                 robotPose,

@@ -68,9 +68,9 @@ public class MainTeleop extends LinearOpMode {
                 robot.stopScoringCycle();
             }
 
-            if (gamepad1.leftBumperWasPressed()) {
+            if (gamepad1.leftBumperWasPressed() || gamepad2.leftBumperWasPressed()) {
                 robot.enableHeadingLock();
-            } else if (gamepad1.leftBumperWasReleased() && robot.isHeadingLockEnabled()) {
+            } else if ((gamepad1.leftBumperWasReleased() || gamepad2.leftBumperWasReleased()) && robot.isHeadingLockEnabled()) {
                 robot.disableHeadingLock();
             }
 
@@ -105,7 +105,7 @@ public class MainTeleop extends LinearOpMode {
                 }
             }
 
-            if (gamepad2.dpadUpWasPressed() || gamepad2.rightBumperWasPressed() || gamepad2.leftBumperWasPressed()) {
+            if (gamepad2.dpadUpWasPressed() || gamepad2.rightBumperWasPressed()) {
                 robot.powerOnShooter();
             }
 
@@ -113,10 +113,10 @@ public class MainTeleop extends LinearOpMode {
                 robot.powerOffShooter();
             }
 
-            if (gamepad1.x && !robot.isBrakeLowered() && robot.headingAtTarget() && !robot.isMoving()) {
+            if ((gamepad1.x || gamepad2.left_trigger > .1) && !robot.isBrakeLowered() && robot.headingAtTarget() && !robot.isMoving()) {
                 robot.lowerBrake();
                 robot.stopDriving();
-            } else if (gamepad1.xWasReleased()) {
+            } else if ((gamepad1.xWasReleased() || gamepad2.leftTriggerWasReleased()) && robot.isBrakeLowered()) {
                 robot.raiseBrake();
             }
 
@@ -135,13 +135,22 @@ public class MainTeleop extends LinearOpMode {
             }
 
 //            telemetry.addData("Selected Alliance: ", robot.getAlliance());
-            telemetry.addData("Shooter Velocity (RPM): ", MathUtils.convertToRPM(robot.getShooterVelocity()));
+//            telemetry.addLine();
+            telemetry.addData("Shooter Velocity (RPM)", MathUtils.convertToRPM(robot.getShooterVelocity()));
             telemetry.addLine();
-            telemetry.addData("X: ", robotPose.x());
-            telemetry.addData("Y: ", robotPose.y());
-            telemetry.addData("Heading: ", Math.toDegrees(robotPose.heading()));
+            telemetry.addData("X", robotPose.x());
+            telemetry.addData("Y", robotPose.y());
+            telemetry.addData("Heading", Math.toDegrees(robotPose.heading()));
             telemetry.addLine();
-            telemetry.addData("Shooter Control Policy: ", robot.getShooterControlPolicy());
+
+            if (robot.isShooterOn()) {
+                telemetry.addLine("Shooter ON");
+            } else {
+                telemetry.addLine("Shooter OFF");
+            }
+
+            telemetry.addLine();
+            telemetry.addData("Shooter Control Policy", robot.getShooterControlPolicy());
 
             if (!localizationReady) {
                 telemetry.addLine();
@@ -150,17 +159,17 @@ public class MainTeleop extends LinearOpMode {
             }
 
             if (StaticStorage.autoTime != 0) {
-                telemetry.addData("Autonomous Elapsed Time: ", StaticStorage.autoTime);
+                telemetry.addData("Autonomous Elapsed Time", StaticStorage.autoTime);
             }
 
             if (printDebugInfo) {
                 telemetry.addLine();
                 telemetry.addLine("Debug Information:");
-                telemetry.addData("Distance to Hive: ", robot.getDistanceToHive(robotPose));
-                telemetry.addData("Heading Target: ", Math.toDegrees(robot.getHeadingLockAngle()));
-                telemetry.addData("Heading at Target: ", robot.headingAtTarget());
-                telemetry.addData("Heading Error: ", Math.toDegrees(robot.getHeadingError()));
-                telemetry.addData("Loop Time: ", loopTimer.time(TimeUnit.MILLISECONDS));
+                telemetry.addData("Distance to Hive", robot.getDistanceToHive(robotPose));
+                telemetry.addData("Heading Target", Math.toDegrees(robot.getHeadingLockAngle()));
+                telemetry.addData("Heading at Target", robot.headingAtTarget());
+                telemetry.addData("Heading Error", Math.toDegrees(robot.getHeadingError()));
+                telemetry.addData("Loop Time", loopTimer.time(TimeUnit.MILLISECONDS));
             }
 
             telemetry.update();
